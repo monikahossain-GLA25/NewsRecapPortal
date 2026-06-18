@@ -1,0 +1,781 @@
+﻿@using System.Linq
+@model NewsRecapPortal.Controllers.NewsRecap
+
+@{
+    ViewData["Title"] = "Daily News Recap";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var publishDate = ViewBag.PublishDate != null
+        ? Convert.ToDateTime(ViewBag.PublishDate).ToString("yyyy-MM-dd")
+        : "";
+
+    var mktActivities = Model.MarketActivities;
+    var mktValuation = Model.MarketValuation;
+    var mktTurnover = Model.MarketTurnover;
+    var commodPrice = Model.CommodityPrice;
+    var currency = Model.ExchangeRates;
+    var newsList = Model.NewsItems;
+    var ipoList = Model.IPOList;
+    var todayEvents = Model.TodayEvents;
+}
+
+<div class="container-fluid">
+
+    <div class="card-header text-white py-3" style="background: linear-gradient(90deg, #198754, #20c997);">
+        <h3>Daily News Recap</h3>
+    </div>
+    <div class="row">
+<form method="post" asp-action="Preview" id="allItems">
+
+    <!-- Publish Date -->
+    <input type="date" name="publishDate" value="@publishDate" />
+
+    <!-- Load Button (GET request) -->
+    <button type="submit"
+            formaction="/AdminNewsRecap/Index"
+            formmethod="get"
+            class="btn btn-primary">
+        Load
+    </button>
+
+    <!-- Preview Button (POST request) -->
+    <button type="submit"
+            formaction="/AdminNewsRecap/Preview"
+            formmethod="post"
+            class="btn btn-success">
+        👁 Preview Selected News
+    </button>
+       
+
+    <details open>
+        <summary>Market Summary</summary>
+        <div class="row">
+            <!-- INDEX SUMMARY -->
+            <div class="col-md-4">
+                @if (mktActivities != null && mktActivities.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-success bg-opacity-25 fw-bold text-success">📈 Index Summary</caption>
+                        <thead class="table-success text-dark">
+                            <tr>
+                                <th>&nbsp;</th>
+                                <th>@mktActivities[0].TradingDate.ToString("dd-MMM-yyyy")</th>
+                                <th>@mktActivities[1].TradingDate.ToString("dd-MMM-yyyy")</th>
+                                <th>Point Change</th>
+                                <th>% Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>DSEX</td>
+                                <td>@mktActivities[0].DSEX_Index.ToString("N2")</td>
+                                <td>@mktActivities[1].DSEX_Index.ToString("N2")</td>
+                                <td class="text-success fw-bold">@(mktActivities[0].DSEX_Index - mktActivities[1].DSEX_Index)</td>
+                                <td class="text-success fw-bold">@(mktActivities[0].DSEX_Change)%</td>
+                            </tr>
+                            <tr>
+                                <td>DSE30</td>
+                                <td>@mktActivities[0].DS30_Index.ToString("N2")</td>
+                                <td>@mktActivities[1].DS30_Index.ToString("N2")</td>
+                                <td class="text-success fw-bold">@((mktActivities[0].DS30_Index - mktActivities[1].DS30_Index).ToString("N2"))</td>
+                                <td class="text-success fw-bold">@(mktActivities[0].DS30_Change.ToString("N2"))%</td>
+                            </tr>
+                            <tr>
+                                <td>DSES</td>
+                                <td>@mktActivities[0].DSES_Index.ToString("N2")</td>
+                                <td>@mktActivities[1].DSES_Index.ToString("N2")</td>
+                                <td class="text-success fw-bold">@((mktActivities[0].DSES_Index - mktActivities[1].DSES_Index).ToString("N2"))</td>
+                                <td class="text-success fw-bold">@(mktActivities[0].DSES_Change.ToString("N2"))%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                }
+
+            </div>
+            <!-- MARKET ACTIVITIES -->
+            <div class="col-md-4">
+                @if (mktActivities != null && mktActivities.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-primary bg-opacity-25 fw-bold text-primary">📊 Market Activities</caption>
+                        <thead class="table-success text-dark">
+                            <tr>
+                                <th>&nbsp;</th>
+                                <th>@mktActivities[0].TradingDate.ToString("dd-MMM-yyyy")</th>
+                                <th>@mktActivities[1].TradingDate.ToString("dd-MMM-yyyy")</th>
+                                <th>% Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Mkt. Turnover (BDT mn)</td>
+                                <td>@mktActivities[0].Value.ToString("N2")</td>
+                                <td>@mktActivities[1].Value.ToString("N2")</td>
+                                <td class="text-success fw-bold">@( (((mktActivities[0].Value - @mktActivities[1].Value) / @mktActivities[1].Value)*100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td>Mkt. Turnover (USD mn)</td>
+                                <td>@mktActivities[0].ValueUSD.ToString("N2")</td>
+                                <td>@mktActivities[1].ValueUSD.ToString("N2")</td>
+                                <td class="text-success fw-bold">@( (((mktActivities[0].ValueUSD - @mktActivities[1].ValueUSD) / @mktActivities[1].ValueUSD) * 100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td>Total No. of Trade</td>
+                                <td>@mktActivities[0].Trade.ToString("N2")</td>
+                                <td>@mktActivities[1].Trade.ToString("N2")</td>
+                                <td class="text-success fw-bold">@( (((mktActivities[0].Trade - @mktActivities[1].Trade) / @mktActivities[1].Trade) * 100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td>Trade Volume (mn)</td>
+                                <td>@mktActivities[0].Volume.ToString("N2")</td>
+                                <td>@mktActivities[1].Volume.ToString("N2")</td>
+                                <td class="text-success fw-bold">@( (((mktActivities[0].Volume - @mktActivities[1].Volume) / @mktActivities[1].Volume) * 100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td>Mkt. Velocity (last 22 trading)</td>
+                                <td>@mktValuation[0].TurnoverVelocity</td>
+                                <td>@mktValuation[1].TurnoverVelocity</td>
+                                <td class="text-success fw-bold">@mktValuation[0].TurnoverVelocity_ChangeValue</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- MARKET TURNOVER -->
+            <div class="col-md-4">
+                <!--Market Turnover-->
+                @if (Model.MarketTurnover != null && Model.MarketTurnover.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-primary bg-opacity-25 fw-bold text-primary"><i class="fas fa-chart-bar"></i> Turnover</caption>
+                        <thead class="table-success text-dark">
+                            <tr>
+                                <th>&nbsp;@mktTurnover[0].TradingDate.ToString("dd-MMM-yyyy")</th>
+                                <th class="right-align">Turnover (mn)</th>
+                                <th class="right-align">% of Total Turnover</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="fw-bold">
+                                <td>DSE Main Board (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].MainMarketTotalTurnover.ToString("N3")</td>
+                                <td class="right-align  fw-semibold">@mktTurnover[0].MainMarketPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr class="turnover-pale-yellow">
+                                <td>Public</td>
+                                <td class="right-align value-big">@mktTurnover[0].PublicTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].PublicTurnoverPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr class="turnover-pale-yellow">
+                                <td>Block (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].BlockTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].BlockTurnoverPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr class="turnover-pale-yellow">
+                                <td>Mutual Fund (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].MFTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].MFTurnoverPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr class="turnover-pale-yellow">
+                                <td>Corporate Bond (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].CBTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].CBTurnoverPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr class="turnover-pale-yellow">
+                                <td>G-sec (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].GsecTotalTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].GsecMarketPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr>
+                                <td>ATB Board (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].AtbTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].AtbMarketPercentage.ToString("N2")%</td>
+                            </tr>
+
+                            <tr>
+                                <td>SME Board (BDT mn)</td>
+                                <td class="right-align value-big">@mktTurnover[0].SmeTurnover.ToString("N3")</td>
+                                <td class="right-align">@mktTurnover[0].SmeMarketPercentage.ToString("N2")%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- MARKET VALUATION -->
+            <div class="col-md-4">
+                @if (mktValuation != null && mktValuation.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-warning bg-opacity-25 fw-bold text-warning">💰 Market Valuation</caption>
+                        <thead class="table-warning">
+                            <tr>
+                                <th class="text-start">&nbsp;</th>
+                                <th>@mktValuation[0].PublishDate.ToString("dd-MMM-yyyy")</th>
+                                <th>@mktValuation[1].PublishDate.ToString("dd-MMM-yyyy")</th>
+                                <th>% Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text-start">Mkt. Capitalization (BDT bn)</td>
+                                <td>@mktValuation[0].MarketCap_BDT</td>
+                                <td>@mktValuation[1].MarketCap_BDT</td>
+                                <td class="text-success fw-semibold">@mktValuation[0].MarketCap_BDT_ChangeValue</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">Mkt. Capitalization (USD bn)</td>
+                                <td>@mktValuation[0].MarketCap_USD</td>
+                                <td>@mktValuation[1].MarketCap_USD</td>
+                                <td class="text-success fw-semibold">@mktValuation[0].MarketCap_USD_ChangeValue</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">Trailing Market P/E**</td>
+                                <td>@mktValuation[0].TrailingMarketPE</td>
+                                <td>@mktValuation[1].TrailingMarketPE</td>
+                                <td class="text-success fw-semibold">@mktValuation[0].TrailingMarketPE_ChangeValue</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">Annualized  Market P/E***</td>
+                                <td>@mktValuation[0].MarketAnnualizedPE</td>
+                                <td>@mktValuation[1].MarketAnnualizedPE</td>
+                                <td class="text-success fw-semibold">@mktValuation[0].MarketAnnualizedPE_ChangeValue</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">Dividend Yield*</td>
+                                <td>@mktValuation[0].DividendYield</td>
+                                <td>@mktValuation[1].DividendYield</td>
+                                <td class="text-success fw-semibold">@mktValuation[0].DividendYield_ChangeValue</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- COMMODITY PRICE -->
+            <div class="col-md-4">
+                @if (commodPrice != null && commodPrice.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-danger bg-opacity-25 fw-bold text-danger">🛢 Commodity Price</caption>
+                        <thead class="table-warning">
+                            <tr>
+                                <th class="text-start">&nbsp;</th>
+                                <th>@commodPrice[0].PublishDate.ToString("dd-MMM-yyyy")</th>
+                                <th>@commodPrice[1].PublishDate.ToString("dd-MMM-yyyy")</th>
+                                <th>% Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text-start">Spot Gold ($ per troy ounce)</td>
+                                <td>@commodPrice[0].Spot_Gold.ToString("N2")</td>
+                                <td>@commodPrice[1].Spot_Gold.ToString("N2")</td>
+                                <td class="text-success fw-semibold">@( ((commodPrice[0].Spot_Gold_ChangeValue / commodPrice[1].Spot_Gold)*100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">ICE Brent Crude Oil ($ per barrel)</td>
+                                <td>@commodPrice[0].Brent_Crude_Oil.ToString("N2")</td>
+                                <td>@commodPrice[1].Brent_Crude_Oil.ToString("N2")</td>
+                                <td class="text-success fw-semibold">@( ((commodPrice[0].Brent_Crude_Oil_ChangeValue / commodPrice[1].Brent_Crude_Oil)*100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">ICE Cotton (¢ per lb)</td>
+                                <td>@commodPrice[0].ICE_Cotton.ToString("N2")</td>
+                                <td>@commodPrice[1].ICE_Cotton.ToString("N2")</td>
+                                <td class="text-success fw-semibold">@( ((commodPrice[0].ICE_Cotton_ChangeValue / commodPrice[1].ICE_Cotton)*100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">CBOT Wheat (¢ per bushel)</td>
+                                <td>@commodPrice[0].CBOT_Wheat.ToString("N2")</td>
+                                <td>@commodPrice[1].CBOT_Wheat.ToString("N2")</td>
+                                <td class="text-success fw-semibold">@( ((commodPrice[0].CBOT_Wheat_ChangeValue / commodPrice[1].CBOT_Wheat)*100).ToString("N2") )%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-start">ICE Sugar (¢ per lb)</td>
+                                <td>@commodPrice[0].ICE_Sugar.ToString("N2")</td>
+                                <td>@commodPrice[1].ICE_Sugar.ToString("N2")</td>
+                                <td class="text-success fw-semibold">@( ((commodPrice[0].ICE_Sugar_ChangeValue / commodPrice[1].ICE_Sugar)*100).ToString("N2") )%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- EXCHANGE RATES -->
+            <div class="col-md-4">
+                @if (currency != null && currency.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-info bg-opacity-25 fw-bold text-info">💱 Exchange Rates</caption>
+                        <thead class="table-info">
+                            <tr><th>Currency</th><th>Buy</th><th>Sell</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in currency)
+                            {
+                                <tr><td>@item.SymbolENG</td><td>@item.Buy.ToString("N2")</td><td>@item.Sell.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- TODAY'S EVENTS –  -->
+            <div class="col-md-4">
+                @if (todayEvents != null && todayEvents.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-info bg-opacity-25 fw-bold text-info" style="padding-top: 3pt;padding-bottom: 3pt; top: 0pt;"><i class="fas fa-calendar me-2"></i> Today's Events – @publishDate </caption>
+                        <thead class="table-info">
+                            <tr>
+                                <th style="width:25%;background: #dae7da;">Event</th>
+                                <th style="width:15%;background: #dae7da;">Count</th>
+                                <th style="width:60%;background: #dae7da;">Symbol</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var evt in todayEvents)
+                            {
+                                <tr>
+                                    <td class="left-align">@evt.EventType</td>
+                                    <td class="center-align">@evt.TotalEvents</td>
+                                    <td class="left-align">@evt.Symbols</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <!-- IPO(s) –  -->
+            <div class="col-md-4">
+                @if (ipoList != null && ipoList.Any())
+                {
+                    <table class="table table-sm table-hover table-bordered">
+                        <caption class="bg-info bg-opacity-25 fw-bold text-info" style="padding-top: 3pt;padding-bottom: 3pt; top: 0pt;">
+                            <i class="fas fa-coins me-2"></i> IPOs Open on @publishDate
+                        </caption>
+                        <thead class="table-info">
+                            <tr>
+                                <th class="left-align">Company</th>
+                                <th class="left-align">Board</th>
+                                <th class="left-align">Listing</th>
+                                <th class="center-align">Open</th>
+                                <th class="center-align">Close</th>
+                                <th class="right-align">Size</th>
+                                <th class="right-align">Offer Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ipo in ipoList)
+                            {
+                                <tr>
+                                    <td class="left-align">@ipo.CompanyName</td>
+                                    <td class="left-align">@ipo.Board</td>
+                                    <td class="left-align">@ipo.ListingMethod</td>
+                                    <td class="center-align">@ipo.SubscriptionOpen.ToString("dd-MMM-yyyy")</td>
+                                    <td class="center-align">@ipo.SubscriptionClose.ToString("dd-MMM-yyyy")</td>
+                                    <td class="right-align">@ipo.IPOSize</td>
+                                    <td class="right-align">@ipo.OfferPrice</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </details>
+
+@*     <form method="post" asp-action="Preview" novalidate id="allItems"> *@
+        <div class="mb-3">
+            <label class="fw-bold">
+                <input type="checkbox" id="selectAllNews" />
+                 Select All News
+            </label>
+        </div>
+        <input type="hidden" name="publishDate" value="@(newsList.FirstOrDefault()?.NewsDateTime.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" />
+        <button type="submit" class="btn btn-primary">
+            Preview Selected News
+        </button>
+        @{
+            var groups = newsList.GroupBy(m => m.NewsTypeName);
+            var index = 0;
+        }
+        @foreach (var group in groups)
+        {
+            var row = 0;
+            <details>
+                @foreach (var item in group)
+                {
+                    if (row == 0)
+                    {
+                        <summary>@item.NewsTypeName</summary>
+                        row = row + 1;
+                    }
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="switch-wrapper">
+                                <span class="label-text">Include</span>
+                                <label class="switch small pull-right">
+                                   @*  <input type="checkbox" name="editedItems[@index].IsSelected" class="form-check-input" @(item.IsSelected ? "checked" : "") /> *@
+                                    <input type="checkbox" name="editedItems[@index].IsSelected" value="true"
+                                           class="form-check-input" @(item.IsSelected ? "checked" : "") />
+                                                          
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <label class="form-label fw-semibold">📰 Title</label>
+                                <input type="text" name="editedItems[@index].Title" value="@item.Title" class="form-control form-control-lg shadow-sm" />
+                                <input type="hidden" name="editedItems[@index].Id" value="@item.Id" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold">📂 Category</label>
+                                <input type="text" name="editedItems[@index].NewsTypeName" value="@item.NewsTypeName" class="form-control shadow-sm" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold">📅 Published Date</label>
+                               @*  <input type="text" name="editedItems[@index].NewsDateTime" value="@item.NewsDateTime.ToString("dddd, dd MMMM yyyy")" class="form-control shadow-sm" /> *@
+                                <input type="hidden" name="editedItems[@index].NewsDateTime"
+                                       value="@item.NewsDateTime.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold">🌐 Source Name</label>
+                                <input type="text" name="editedItems[@index].SourceName" value="@item.SourceName" class="form-control mb-2" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">🔗 Source URL</label>
+                                <input type="url" name="editedItems[@index].SourceURL" value="@item.SourceURL" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="form-label fw-semibold">🖊️ Description</label>
+                            <textarea class="tinymce form-control shadow-sm rounded-3" name="editedItems[@index].Description" rows="6">@Html.Raw(item.Description)</textarea>
+                        </div>
+                    </div>
+                    index = index + 1;
+                }
+            </details>
+        }
+    </form>
+</div>
+
+
+    </div>
+@section Scripts {
+    <style>
+
+        details {
+            background-color: #f9f9f9;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-family: system-ui, sans-serif;
+        }
+
+        summary {
+            font-size: 2rem;
+            font-family: fantasy;
+            cursor: pointer;
+            list-style: none; /* removes default triangle in some browsers */
+        }
+
+        summary::marker {
+            display: none; /* hides the default marker */
+        }
+
+        summary::before {
+            content: "▶ ";
+            transition: transform 0.2s;
+        }
+
+        details[open] summary::before {
+            content: "▼ ";
+        }
+
+        .date-picker-width{
+            width:15% !important;
+        }
+    </style>
+    <style>
+        .switch-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            float: right;
+        }
+        /* Label text style */
+        .label-text {
+            font-size: 18px;
+            font-weight: 500;
+            color: #333;
+        }
+        /* Switch container */
+        .switch {
+          position: relative;
+          display: inline-block;
+          width: 60px;
+          height: 34px;
+        }
+
+        /* Hide default checkbox */
+        .switch input {
+          opacity: 0;
+          width: 0;
+          height: 0;
+        }
+
+        /* Slider (background track) */
+        .slider {
+          position: absolute;
+          cursor: pointer;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background-color: #ccc;
+          transition: 0.4s;
+          border-radius: 34px;
+        }
+
+        /* Circle (toggle knob) */
+        .slider:before {
+          position: absolute;
+          content: "";
+          height: 26px;
+          width: 26px;
+          left: 4px;
+          bottom: 4px;
+          background-color: white;
+          transition: 0.4s;
+          border-radius: 50%;
+        }
+
+        /* Checked state */
+        input:checked + .slider {
+          background-color: #4CAF50;
+        }
+
+        /* Move knob to right when checked */
+        input:checked + .slider:before {
+          transform: translateX(26px);
+        }
+
+        /* Focus ring for accessibility */
+        input:focus + .slider {
+          box-shadow: 0 0 1px #4CAF50;
+        }
+
+        /* Optional: different color on hover */
+        .slider:hover {
+          background-color: #bfbfbf;
+        }
+
+        /* Optional: smaller version */
+        .switch.small {
+          width: 40px;
+          height: 22px;
+        }
+        .switch.small .slider:before {
+          height: 16px;
+          width: 16px;
+          left: 3px;
+          bottom: 3px;
+        }
+        .switch.small input:checked + .slider:before {
+          transform: translateX(18px);
+        }
+    </style>
+    <script>
+        $(document).ready(function(){
+            $('#btnDownload').on('click', function (e) {
+                const $btn = $(this);
+                const $form = $('#allItems');
+
+                // 1️⃣ Create dynamic loading overlay
+                const $loader = $('<div id="dynamicLoader">Submitting...</div>').css({
+                    position: 'fixed',top: 0,left: 0,width: '100%',height: '100%',background: 'rgba(0,0,0,0.5)',color: '#fff',
+                    'font-size': '24px',display: 'flex','align-items': 'center','justify-content': 'center','z-index': 9999
+                });
+                $('body').append($loader);
+                $btn.prop('disabled', true); // prevent double click
+
+                // 2️⃣ Submit form normally
+                $form.submit(); // this triggers normal browser form submission
+            });
+        });
+
+        $(document).ready(function() {
+            const $btn = $('#btnDownload');
+
+
+            function toggleButton() {
+                // Enable button if at least one checkbox is checked
+                const anyChecked = $('.form-check-input:checked').length > 0;
+                $btn.prop('disabled', !anyChecked);
+
+                if (anyChecked) {
+                    $btn.removeClass('btn-secondary').addClass('btn-primary');
+                } else {
+                    $btn.removeClass('btn-primary').addClass('btn-secondary');
+                }
+            }
+
+            // Initial check (in case some are already checked)
+            toggleButton();
+
+            // Attach change event to all checkboxes
+            $(document).on('change', '.form-check-input', toggleButton);
+        });
+
+
+        /// here below i add new functionality for all include purposes
+                //  SELECT ALL FUNCTIONALITY
+        $(document).ready(function () {
+
+            const $selectAll = $('#selectAllNews');
+            const $checkboxes = $('.form-check-input');
+
+            // 1️ news  When Select All is clicked
+            $selectAll.on('change', function () {
+                const isChecked = $(this).is(':checked');
+
+                $checkboxes.each(function () {
+                    $(this).prop('checked', isChecked).trigger('change');
+                });
+            });
+
+            // 2️ When any single checkbox is changed
+            $(document).on('change', '.form-check-input', function () {
+
+                const total = $('.form-check-input').length;
+                const checked = $('.form-check-input:checked').length;
+
+                // If all checked → mark Select All
+                if (total === checked) {
+                    $selectAll.prop('checked', true);
+                } else {
+                    $selectAll.prop('checked', false);
+                }
+            });
+
+        });
+
+
+    </script>
+    <script src="~/lib/tinymce/tinymce.min.js"></script>
+    <script>
+        tinymce.init({
+            selector: 'textarea.tinymce',
+            theme: "modern",
+            height: 360,
+            plugins: [
+                "moxiemanager advlist autolink autosave link image lists charmap print preview hr anchor pagebreak spellchecker",
+                "searchreplace wordcount visualblocks visualchars code fullscreen insertdatetime media nonbreaking",
+                "save table contextmenu directionality emoticons template textcolor paste fullpage textcolor colorpicker codesample"
+            ],
+            external_plugins: {
+                //"moxiemanager": "/moxiemanager-php/plugin.js"
+            },
+            /*content_css: "css/development.css",*/
+            add_unload_trigger: false,
+            autosave_ask_before_unload: false,
+
+            /*toolbar1: "save newdocument" */
+            toolbar1: "fullpage | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | forecolor backcolor | styleselect formatselect fontselect fontsizeselect | cut copy paste pastetext searchreplace | undo redo | | link unlink anchor image media help code | insertdatetime preview ",
+            toolbar2: "fullscreen print | table | hr removeformat | subscript superscript | charmap emoticons | ltr rtl | spellchecker | visualchars visualblocks nonbreaking template pagebreak restoredraft | insertfile insertimage codesample | bullist numlist | outdent indent blockquote| removeParagraphs",
+            /* toolbar3: "", */
+            menubar: false,
+            toolbar_items_size: 'small',
+
+            style_formats: [
+                { title: 'Bold text', inline: 'b' },
+                { title: 'Red text', inline: 'span', styles: { color: '#ff0000' } },
+                { title: 'Red header', block: 'h1', styles: { color: '#ff0000' } },
+                { title: 'Example 1', inline: 'span', classes: 'example1' },
+                { title: 'Example 2', inline: 'span', classes: 'example2' },
+                { title: 'Table styles' },
+                { title: 'Table row 1', selector: 'tr', classes: 'tablerow1' }
+            ],
+
+            templates: [
+                { title: 'My template 1', description: 'Some fancy template 1', content: 'My html' },
+                { title: 'My template 2', description: 'Some fancy template 2', url: 'development.html' }
+            ],
+
+            spellchecker_callback: function (method, data, success) {
+                if (method == "spellcheck") {
+                    var words = data.match(this.getWordCharPattern());
+                    var suggestions = {};
+
+                    for (var i = 0; i < words.length; i++) {
+                        suggestions[words[i]] = ["First", "second"];
+                    }
+                    success({ words: suggestions, dictionary: true });
+                }
+                if (method == "addToDictionary") {
+                    success();
+                }
+            },
+            setup: function (editor) {
+                editor.addButton('removeParagraphs', {
+                  text: '-¶',
+                  onclick: function () {
+                    let content1 = editor.getContent();
+                    content1 = content1.replace(/<\/?p[^>]*>/gi, '');
+                    content1 = content1.replace(/<br\s*\/?>/gi, '');
+                    editor.setContent(content1);
+                  }
+                });
+            }
+        });
+
+        function addCommaWithPercision(input, percision) {
+            input = input.toFixed(percision);
+            // If the regex doesn't match, `replace` returns the string unmodified
+            return input.toString().replace(
+                // Each parentheses group (or 'capture') in this regex becomes an argument
+                // to the function; in this case, every argument after 'match'
+                /^([-+]?)(0?)(\d+)(.?)(\d+)$/g,
+                function (match, sign, zeros, before, decimal, after) {
+                    // Less obtrusive than adding 'reverse' method on all strings
+                    let reverseString = function (string) {
+                        return string.split("").reverse().join("");
+                    };
+
+                    // Insert commas every three characters from the right
+                    let insertCommas = function (string) {
+                    // Reverse, because it's easier to do things from the left
+                    let reversed = reverseString(string);
+                    // Add commas every three characters
+                    let reversedWithCommas = reversed.match(/.{1,3}/g).join(",");
+                    // Reverse again (back to normal)
+                    return reverseString(reversedWithCommas);
+                };
+
+                // If there was no decimal, the last capture grabs the final digit, so
+                // we have to put it back together with the 'before' substring
+                return ( sign + (decimal ? insertCommas(before) + decimal + after : insertCommas(before + after)) );
+            });
+        }
+
+        // $("input[type=checkbox]").click(function(){
+        //     console.log("chk", $(this).val(), $(this).prop('checked'));
+
+        //     if($(this).prop('checked'))
+        //         $(this).val(true);
+        //     else
+        //     {
+        //         $(this).val(false);
+        //         $(this).removeAttr('checked');
+        //     }
+        // });
+    </script>
+}

@@ -1,0 +1,927 @@
+﻿@using NewsRecapPortal.Controllers
+@model  NewsRecapPortal.Controllers.NewsRecap;
+@{
+    ViewData["Title"] = "Daily News Recap";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    //Layout = "";
+
+    var publishDate = ViewBag.PublishDate != null ? Convert.ToDateTime(ViewBag.PublishDate).ToString("MMMM dd, yyyy") : "";
+    var mktActivities = Model.MarketActivities;
+    var mktTurnover = Model.MarketTurnover;
+    var mktValuation = Model.MarketValuation;
+    var commodPrice = Model.CommodityPrice;
+    var currency = Model.ExchangeRates;
+    var newsList = Model.NewsItems;
+    var ipoList = Model.IPOList;
+    var todayEvents = Model.TodayEvents;
+}
+<div class="container-fluid" id="noChange">
+    <div class="form-inline">
+        <div class="form-group">
+            <label class="form-label" for="unit">Unit</label>
+            <select id="unit" class="form-control" disabled="disabled">
+                <option value="in" selected>Inches</option>
+                <option value="mm">Millimeters</option>
+                <option value="pt">Points</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="orientation">Orientation</label>
+            <select id="orientation" class="form-control" onchange="formatChange($('#size'))">
+                <option value="portrait">portrait</option>
+                <option value="landscape">landscape</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="format">Format</label>
+            <select id="size" class="form-control" onchange="formatChange(this)">
+                <option value="letter">Letter</option>
+                <option value="legal">Legal</option>
+                <option value="tabloid">Tabloid</option>
+                <option value="ledger">Ledger</option>
+                <option value="a0">A0</option>
+                <option value="a1">A1</option>
+                <option value="a2">A2</option>
+                <option value="a3">A3</option>
+                <option value="a4">A4</option>
+                <option value="a6">A6</option>
+            </select>
+            <input id="format" class="form-control" value="[8.5, 11]" style="width:100px;display:none;" />
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="fontSize">Font-Size(pt)</label>
+            <input id="fontSize" class="form-control" value="10" style="width:50px;" />
+            <button onclick="fontSizeChange($('#fontSize'),'-')">-</button>|<button onclick="fontSizeChange($('#fontSize'),'+')">+</button>
+        </div>
+        <button class="btn btn-success btn-download" onclick="generatePlaywrightPDF()">💾 Download PDF</button>
+    </div>
+
+    <div id="pdfLoader" class="pdf-loader">
+        <div class="spinner"></div>
+        <div class="text">Generating PDF...</div>
+    </div>
+</div>
+<!-- LEFT hEADING news  title -->
+<div class="pdf-header">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center;">
+            <h2 style="color:#128137; margin:0; font-weight:bold;">
+                DAILY NEWS RECAP
+            </h2>
+        </div>
+    </div>
+</div>
+
+<!-- PAGE 1 -->
+<div class="container-fluid" id="content">
+    <div class="header">
+        <div class="date-title">
+            <strong>@publishDate</strong>
+        </div>
+    </div>
+
+
+    <!-- LEFT COLUMN -->
+    <div class="left-column">
+        <div class="impnews-title">Market Summary</div>
+        <!-- INDEX SUMMARY -->
+        @if (mktActivities != null && mktActivities.Any())
+        {
+            <div class="table-caption">Index Summary</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>&nbsp;</th>
+                        <th class="right-align">@mktActivities[0].TradingDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">@mktActivities[1].TradingDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">Point Change</th>
+                        <th class="right-align">% Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>DSEX</td>
+                        <td class="right-align">@mktActivities[0].DSEX_Index.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].DSEX_Index.ToString("N2")</td>
+                        <td class="right-align">@(mktActivities[0].DSEX_Index - mktActivities[1].DSEX_Index)</td>
+                        <td class="right-align">@(mktActivities[0].DSEX_Change)%</td>
+                    </tr>
+                    <tr>
+                        <td>DSE30</td>
+                        <td class="right-align">@mktActivities[0].DS30_Index.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].DS30_Index.ToString("N2")</td>
+                        <td class="right-align">@((mktActivities[0].DS30_Index - mktActivities[1].DS30_Index).ToString("N2"))</td>
+                        <td class="right-align">@(mktActivities[0].DS30_Change.ToString("N2"))%</td>
+                    </tr>
+                    <tr>
+                        <td>DSES</td>
+                        <td class="right-align">@mktActivities[0].DSES_Index.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].DSES_Index.ToString("N2")</td>
+                        <td class="right-align">@((mktActivities[0].DSES_Index - mktActivities[1].DSES_Index).ToString("N2"))</td>
+                        <td class="right-align">@(mktActivities[0].DSES_Change.ToString("N2"))%</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        <!-- MARKET ACTIVITIES -->
+        @if (mktActivities != null && mktActivities.Any())
+        {
+            <div class="table-caption">Market Activities</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>&nbsp;</th>
+                        <th class="right-align">@mktActivities[0].TradingDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">@mktActivities[1].TradingDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">% Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Mkt. Turnover (BDT mn)</td>
+                        <td class="right-align">@mktActivities[0].Value.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].Value.ToString("N2")</td>
+                        <td class="right-align">@( (((mktActivities[0].Value - @mktActivities[1].Value) / @mktActivities[1].Value)*100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>Mkt. Turnover (USD mn)</td>
+                        <td class="right-align">@mktActivities[0].ValueUSD.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].ValueUSD.ToString("N2")</td>
+                        <td class="right-align">@( (((mktActivities[0].ValueUSD - @mktActivities[1].ValueUSD) / @mktActivities[1].ValueUSD) * 100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>Total No. of Trade</td>
+                        <td class="right-align">@mktActivities[0].Trade.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].Trade.ToString("N2")</td>
+                        <td class="right-align">@( (((mktActivities[0].Trade - @mktActivities[1].Trade) / @mktActivities[1].Trade) * 100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>Trade Volume (mn)</td>
+                        <td class="right-align">@mktActivities[0].Volume.ToString("N2")</td>
+                        <td class="right-align">@mktActivities[1].Volume.ToString("N2")</td>
+                        <td class="right-align">@( (((mktActivities[0].Volume - @mktActivities[1].Volume) / @mktActivities[1].Volume) * 100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>Mkt. Velocity (last 22 trading)</td>
+                        <td class="right-align">@mktValuation[0].TurnoverVelocity</td>
+                        <td class="right-align">@mktValuation[1].TurnoverVelocity</td>
+                        <td class="right-align">@mktValuation[0].TurnoverVelocity_ChangeValue</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        <!--Market Turnover-->
+        @if (mktTurnover != null && mktTurnover.Any())
+        {
+            <div class="table-caption">Turnover (@mktTurnover[0].TradingDate.ToString("dd-MMM-yyyy"))</div>
+            <table class="table-hover">
+                <thead>
+                    <tr>
+                        <th class="left-align">&nbsp;</th>
+                        <th class="right-align">Turnover (mn)</th>
+                        <th class="right-align">% of Total Turnover</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="fw-bold">
+                        <td>DSE Main Board (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].MainMarketTotalTurnover.ToString("N3")</td>
+                        <td class="right-align  fw-semibold">@mktTurnover[0].MainMarketPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr class="turnover-pale-yellow">
+                        <td>Public</td>
+                        <td class="right-align">@mktTurnover[0].PublicTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].PublicTurnoverPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr class="turnover-pale-yellow">
+                        <td>Block (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].BlockTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].BlockTurnoverPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr class="turnover-pale-yellow">
+                        <td>Mutual Fund (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].MFTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].MFTurnoverPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr class="turnover-pale-yellow">
+                        <td>Corporate Bond (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].CBTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].CBTurnoverPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr class="turnover-pale-yellow">
+                        <td>G-sec (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].GsecTotalTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].GsecMarketPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr>
+                        <td>ATB Board (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].AtbTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].AtbMarketPercentage.ToString("N2")%</td>
+                    </tr>
+
+                    <tr>
+                        <td>SME Board (BDT mn)</td>
+                        <td class="right-align">@mktTurnover[0].SmeTurnover.ToString("N3")</td>
+                        <td class="right-align">@mktTurnover[0].SmeMarketPercentage.ToString("N2")%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+        }
+
+        <!-- MARKET VALUATION -->
+        @if (mktValuation != null && mktValuation.Any())
+        {
+            <div class="table-caption">Market Valuation</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-start">&nbsp;</th>
+                        <th class="right-align">@mktValuation[0].PublishDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">@mktValuation[1].PublishDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">% Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-start">Mkt. Capitalization (BDT bn)</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[0].MarketCap_BDT).ToString("N2"))</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[1].MarketCap_BDT).ToString("N2"))</td>
+                        <td class="right-align">@mktValuation[0].MarketCap_BDT_ChangeValue</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Mkt. Capitalization (USD bn)</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[0].MarketCap_USD).ToString("N2"))</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[1].MarketCap_USD).ToString("N2"))</td>
+                        <td class="right-align">@mktValuation[0].MarketCap_USD_ChangeValue</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Trailing Market P/E**</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[0].TrailingMarketPE).ToString("N2"))</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[1].TrailingMarketPE).ToString("N2"))</td>
+                        <td class="right-align">@mktValuation[0].TrailingMarketPE_ChangeValue</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Annualized  Market P/E***</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[0].MarketAnnualizedPE).ToString("N2"))</td>
+                        <td class="right-align">@(Convert.ToDecimal(mktValuation[1].MarketAnnualizedPE).ToString("N2"))</td>
+                        <td class="right-align">@mktValuation[0].MarketAnnualizedPE_ChangeValue</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Dividend Yield*</td>
+                        <td class="right-align">@mktValuation[0].DividendYield</td>
+                        <td class="right-align">@mktValuation[1].DividendYield</td>
+                        <td class="right-align">@mktValuation[0].DividendYield_ChangeValue</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        <!-- COMMODITY PRICE -->
+        @if (commodPrice != null && commodPrice.Any())
+        {
+            <div class="table-caption">Commodity Price</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>&nbsp;</th>
+                        <th class="right-align">@commodPrice[0].PublishDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">@commodPrice[1].PublishDate.ToString("dd-MMM-yyyy")</th>
+                        <th class="right-align">% Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Spot Gold ($ per troy ounce)</td>
+                        <td class="right-align">@commodPrice[0].Spot_Gold.ToString("N2")</td>
+                        <td class="right-align">@commodPrice[1].Spot_Gold.ToString("N2")</td>
+                        <td class="right-align">@( ((commodPrice[0].Spot_Gold_ChangeValue / commodPrice[1].Spot_Gold)*100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>ICE Brent Crude Oil ($ per barrel)</td>
+                        <td class="right-align">@commodPrice[0].Brent_Crude_Oil.ToString("N2")</td>
+                        <td class="right-align">@commodPrice[1].Brent_Crude_Oil.ToString("N2")</td>
+                        <td class="right-align">@( ((commodPrice[0].Brent_Crude_Oil_ChangeValue / commodPrice[1].Brent_Crude_Oil)*100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>ICE Cotton (¢ per lb)</td>
+                        <td class="right-align">@commodPrice[0].ICE_Cotton.ToString("N2")</td>
+                        <td class="right-align">@commodPrice[1].ICE_Cotton.ToString("N2")</td>
+                        <td class="right-align">@( ((commodPrice[0].ICE_Cotton_ChangeValue / commodPrice[1].ICE_Cotton)*100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>CBOT Wheat (¢ per bushel)</td>
+                        <td class="right-align">@commodPrice[0].CBOT_Wheat.ToString("N2")</td>
+                        <td class="right-align">@commodPrice[1].CBOT_Wheat.ToString("N2")</td>
+                        <td class="right-align">@( ((commodPrice[0].CBOT_Wheat_ChangeValue / commodPrice[1].CBOT_Wheat)*100).ToString("N2") )%</td>
+                    </tr>
+                    <tr>
+                        <td>ICE Sugar (¢ per lb)</td>
+                        <td class="right-align">@commodPrice[0].ICE_Sugar.ToString("N2")</td>
+                        <td class="right-align">@commodPrice[1].ICE_Sugar.ToString("N2")</td>
+                        <td class="right-align">@( ((commodPrice[0].ICE_Sugar_ChangeValue / commodPrice[1].ICE_Sugar)*100).ToString("N2") )%</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        <!-- EXCHANGE RATES -->
+        @if (currency != null && currency.Any())
+        {
+            <div class="table-caption">Exchange Rates</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="left-align">Rates in BDT</th>
+                        <th class="right-align">Buy</th>
+                        <th class="right-align">Sell</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in currency)
+                    {
+                        <tr>
+                            <td>@item.SymbolENG</td>
+                            <td class="right-align">@item.Buy.ToString("N2")</td>
+                            <td class="right-align">@item.Sell.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        <div class="small">
+            **Trailing P/E is calculated based on the latest twelve-month trailing earnings from continuing
+            operations; ***Annualized P/E is computed using the most recent quarterly earnings;*Changes in BPS
+            Source: <a href="https://dsebd.org" target="_blank" class="text-decoration-none text-primary">DSE</a> and <a href="https://lankabd.com/Research" target="_blank" class="text-decoration-none text-primary">LBS PLC Research</a> and <a href="https://lankabd.com" target="_blank" class="text-decoration-none text-primary">lankabd.com</a>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div>
+        <div class="impnews-title">Important News</div>
+        @{
+            var groups = newsList.GroupBy(m => m.NewsTypeName);
+        }
+        @foreach (var group in groups)
+        {
+            var row = 0;
+            @foreach (var item in group)
+            {
+                if (row == 0)
+                {
+                    <h4 class="section-title">@item.NewsTypeName</h4>
+                    row = row + 1;
+                }
+                <div class="news-item">
+                    <strong>@item.Title</strong><br />
+                    <a href="@item.SourceURL">@item.SourceURL</a><br />
+                    @Html.Raw(item.Description)
+                    <hr />
+                </div>
+            }
+        }
+
+        @if (todayEvents != null && todayEvents.Any())
+        {
+            <div class="table-caption"><i class="fas fa-calendar me-2"></i> Today's Events – @publishDate</div>
+            <table class="table-hover">
+                <thead>
+                    <tr>
+                        <th style="width:25%;" class="left-align">Event</th>
+                        <th style="width:15%;" class="center-align">Count</th>
+                        <th style="width:60%;" class="left-align">Symbol</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var evt in todayEvents)
+                    {
+                        <tr>
+                            <td class="left-align">@evt.EventType</td>
+                            <td class="center-align">@evt.TotalEvents</td>
+                            <td class="left-align">@evt.Symbols</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @if (ipoList != null && ipoList.Any())
+        {
+            <div class="table-caption"><i class="fas fa-coins me-2"></i> IPOs Open on @publishDate</div>
+            <table class="table-hover">
+                <thead class="table-info">
+                    <tr>
+                        <th class="left-align" style="width:45%;">Company</th>
+                        <th class="left-align">Board</th>
+                        <th class="left-align">Listing</th>
+                        <th class="center-align">Open</th>
+                        <th class="center-align">Close</th>
+                        <th class="right-align">Size</th>
+                        <th class="right-align">Offer Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ipo in ipoList)
+                    {
+                        <tr>
+                            <td class="left-align">@ipo.CompanyName</td>
+                            <td class="left-align">@ipo.Board</td>
+                            <td class="left-align">@ipo.ListingMethod</td>
+                            <td class="center-align">@ipo.SubscriptionOpen.ToString("dd-MMM-yyyy")</td>
+                            <td class="center-align">@ipo.SubscriptionClose.ToString("dd-MMM-yyyy")</td>
+                            <td class="right-align">@ipo.IPOSize</td>
+                            <td class="right-align">@ipo.OfferPrice</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <!-- Footer Template -->
+    <div class="disclaimer py-4" style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #000; page-break-before: always; page-break-inside: avoid;">
+        <!-- Green top and bottom borders -->
+        <div style="border-top:3px solid #28a745; border-bottom:1px solid #28a745; height:4px; margin-bottom:15px;"></div>
+
+        <!-- Research Availability -->
+        <div class="center-align" style="font-size: 13pt;font-weight: bold;color: #188653;">LBS PLC’s Research Reports are Also Available On</div>
+        <div class="center-align">
+            <p style="font-size: 9pt;">
+                <strong>Bloomberg:</strong>
+                <a href="https://www.bloomberg.com" target="_blank" class="text-decoration-none text-primary">
+                    LANB &lt;GO&gt;
+                </a><br />
+                <strong>LankaBangla Financial Portal:</strong>
+                <a href="https://lankabd.com" target="_blank" class="text-decoration-none text-primary">
+                    Live stock data of Dhaka Stock Exchange (DSE)
+                </a>
+            </p>
+        </div>
+
+        <!-- Disclaimer Card -->
+        <div style="page-break-inside: avoid;">
+            <h4 style="background-color: #188653;padding: 5px;color: #ffffff;border-radius: 5px 5px 0px 0px;">
+                Disclaimer
+            </h4>
+            <p style="text-align:justify; line-height:1.45;font-size:9pt;padding: 5px;border-bottom: 1px solid #f5efef;border-right: 1px solid #f5efef;border-radius: 0px 0px 10px 0px;">
+                This document (“the Report”) is published by LankaBangla Securities PLC (“LBS PLC”) for information only for its clients. All Information and
+                analyses in this Report have been compiled from and analyzed on the basis of LBS PLC’s own research of publicly available documentation and
+                information. LBS PLC has prepared the Report solely for informational purposes and it is consistent with the Rules and Regulations of SEC. The
+                information provided in the Report is not intended to, and does not encompass all the factors to be considered in a best execution analysis
+                and related order routing determinations. LBS PLC does not represent, warrant, or guarantee that the Report is accurate. LBS PLC disclaims
+                liability for any direct, indirect, punitive, special, consequential, or incidental damages related to the Report or the use of the Report. The
+                information and analysis provided in the Report may be impacted by market data system outages or errors, both internal and external, and
+                affected by frequent movement of market and events. Certain assumptions have been made in preparing the Report, and changes to the
+                assumptions may have a material impact on results. The Report does not endorse or recommend any particular security or market participant.
+                LBS PLC, its analysts, and officers confirm that they have not received and will not receive any direct or indirect compensation in exchange for
+                expressing any specific recommendation, opinion, or views in its Report. The information and data provided herein is the exclusive
+                property of LBS PLC and cannot be redistributed in any form or manner without the prior written consent of LBS PLC. This disclaimer applies
+                to the Report in it’s entirety, irrespective of whether the Report is used or viewed  in whole or in part.
+            </p>
+        </div>
+
+        <!-- Department Contacts -->
+        <div class="row g-4" style="page-break-inside: avoid;">
+            <div class="col-md-4">
+                <div style="border-left: 3px solid green;padding-left: 15px;">
+                    <h6 style="font-size: 9pt;text-transform: uppercase;color: green;font-weight: bold;margin-bottom: 2px;">
+                        Research Department
+                    </h6>
+                    <div style="font-size: 9pt;">Capital Market Research Department (CMRD)</div>
+                    <a href="mailto:research@lbsbd.com" style="font-size: 9pt;">research@lbsbd.com</a>
+                    <div style="font-size: 9pt;">&nbsp;</div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div style="border-left: 3px solid green;padding-left: 15px;">
+                    <h6 style="font-size: 9pt;text-transform: uppercase;color: green;font-weight: bold;margin-bottom: 2px;">Financial Content Management</h6>
+                    <a href="https://lankabd.com" target="_blank" style="font-size: 9pt;">www.lankabd.com</a><br>
+                    <a href="mailto:portal@lbsbd.com" style="font-size: 9pt;">portal@lbsbd.com</a>
+                    <div style="font-size: 9pt;">&nbsp;</div>
+                    <div style="font-size: 9pt;">&nbsp;</div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div style="border-left: 3px solid green;padding-left: 15px;">
+                    <h6 style="font-size: 9pt;text-transform: uppercase;color: green;font-weight: bold;margin-bottom: 2px;">Institutional & Foreign Trade</h6>
+                    <div style="font-size: 9pt;"><strong>Rehan Muhammad</strong><br><small class="text-muted">Head of Institutional & Foreign Trade</small></div>
+                    <a href="mailto:rehan@lbsbd.com" style="font-size: 9pt;">rehan@lbsbd.com</a><br>
+                    <a href="mailto:rmuhammad1@bloomberg.net" style="font-size: 9pt;">rmuhammad1@bloomberg.net</a>
+                </div>
+            </div>
+        </div>
+        <hr />
+
+        <!-- Footer -->
+        <div class="mt-5 text-center border-top pt-3" style="page-break-inside: avoid;">
+            <h5 style="font-size: 9pt;text-transform: uppercase;color: green;font-weight: bold;margin-bottom: 2px;">LankaBangla Securities PLC</h5>
+            <div style="font-size: 9pt;"><strong>Capital Market Research Department (CMRD)</strong></div>
+            <div style="font-size: 9pt;">
+                <strong>Corporate Office:</strong> A.A. Bhaban (Level-6), 23 Motijheel C/A, Dhaka-1000<br />
+                <strong>Phone:</strong> +880-2-9513794 (Ext-118) |
+                <strong>Fax:</strong> +880-2-9563902<br />
+                <strong>Website:</strong>
+                <a href="https://www.lbsbd.com" target="_blank" class="text-decoration-none text-primary">www.lbsbd.com</a><br />
+                <strong>Email:</strong>
+                <a href="mailto:research@lbsbd.com" class="text-decoration-none text-primary">research@lbsbd.com</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="pdf-footer">
+        Generated on: {{GENERATED_TIME}}
+    </div>
+</div>
+
+<head>
+    <style>
+        body {
+            font-family: Calibri, Arial, sans-serif;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+            margin: 0;
+            padding: 0;
+        }
+
+        .report-title {
+            font-size: 15pt;
+            height: 60pt;
+            color: #128137;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            float: right;
+        }
+
+            .header-right > .company-logo {
+                width: 200px;
+                height: auto;
+            }
+
+        .header-left {
+            float: left;
+        }
+
+        .date-title {
+            border-top: 2px solid #006400;
+            border-bottom: 2px solid #006400;
+            background-color: #e2e2e2;
+            padding: 5px;
+            font-size: 12pt;
+            text-align: right;
+        }
+
+        .left-column {
+            width: 48%;
+            height: auto;
+            float: left;
+            margin-right: 10pt
+        }
+
+        .section-title {
+            background: #e9f6e9;
+            display: flex;
+            font-size: 15pt;
+        }
+
+        .impnews-title {
+            display: flex;
+            font-size: 12pt;
+            font-weight: bold;
+            background: #f9f9f9;
+        }
+
+        .news-item a {
+            color: #007bff;
+        }
+
+        .right-align {
+            text-align: right !important;
+        }
+
+        .left-align {
+            text-align: left !important;
+        }
+
+        .center-align {
+            text-align: center !important;
+        }
+
+        h4 {
+            font-size: 14pt;
+            color: #006400;
+            font-weight: bold;
+            margin-top: 3px;
+            margin-bottom: 3px;
+            padding-top: 3px;
+            padding-bottom: 3px;
+        }
+
+        hr {
+            margin: 6px 0;
+        }
+
+        p {
+            text-align: justify;
+        }
+
+        table {
+            height: auto;
+            width: 100%;
+            border: 1px solid #006400;
+            border-spacing: 0;
+            border-collapse: collapse;
+            margin-bottom: 0px;
+        }
+
+        caption {
+            font-size: 10.0pt;
+            background: #0d6400 !important;
+            color: #ffffff;
+            font-weight: bold;
+            text-align: left;
+            caption-side: top;
+            top: -8pt;
+            margin: 0px;
+            position: relative;
+            width: 38%;
+            padding-left: 5px;
+            padding-top: 0pt;
+            padding-bottom: 0pt;
+        }
+
+        th {
+            font-size: 8.0pt;
+            font-weight: bold;
+            text-align: center;
+            padding-top: 6px;
+            vertical-align: bottom;
+        }
+
+        th, td {
+            color: #000000;
+            border-bottom: 1px solid #006400;
+        }
+
+        td {
+            text-align: left;
+            vertical-align: bottom;
+            padding: 0.35px;
+            font-size: 8.0pt;
+        }
+
+        .table-caption {
+            caption-side: top;
+            font-size: 9.0pt;
+            background: #0d6400 !important;
+            width: 47%;
+            top: 9px;
+            position: relative;
+            text-align: left;
+            padding-left: 5px;
+            color: #ffffff;
+            padding-top: 2pt;
+            padding-bottom: 2pt;
+        }
+
+        .small {
+            font-size: 7.0pt !important;
+            text-align: justify;
+        }
+
+        .btn-download {
+            margin-left: 15px;
+        }
+
+        table tr.turnover-pale-yellow > td {
+            background-color: #dae7da !important;
+        }
+
+        img, h1, h2, h3 {
+            page-break-inside: avoid;
+        }
+
+        p, div {
+            page-break-inside: auto; /* allows splitting */
+            overflow: visible;
+        }
+
+        .page-break {
+            page-break-after: always;
+        }
+        /*HEADER HEADING CSS start*/
+        .pdf-header {
+            width: 100%;
+            margin-bottom: 10px;
+            font-size: 22px;
+            font-weight: 700;
+           /*  margin: 0; */
+            letter-spacing: 0.5px;
+        }
+        /*HEADER HEADING CSS end */
+        .pdf-footer {
+            margin-top: 30px;
+            font-size: 12px;
+            text-align: right;
+            color: #555;
+        }
+    </style>
+    <style>
+        .pdf-loader {
+            display: none; /* keep ONLY this */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #ddd;
+            border-top: 5px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .text {
+            margin-top: 10px;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        @@keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+    <script src="/lib/html2pdf.js/html2pdf.bundle.min.js"></script>
+    <script>
+
+        function fontSizeChange(obj, inc_dec) {
+            let vl = parseInt((obj).val());
+            if(inc_dec == '+') $(obj).val(vl+1);
+            else $(obj).val(vl-1);
+
+            let newSize = $(obj).val();
+            $('#content').css('font-size', newSize + 'pt');
+        }
+
+        function formatChange(obj)
+        {
+            let val = $(obj).val();
+            let vOrientation = $('#orientation').val();
+
+            if(val == 'a4')
+            {
+                if(vOrientation == 'portrait')
+                    $('#format').val('[8.27, 11.69]');
+                else if(vOrientation == 'landscape')
+                    $('#format').val('[11.69, 8.27]');
+            }
+            else if(val == 'letter')
+            {
+                if(vOrientation == 'portrait')
+                    $('#format').val('[8.5, 11]');
+                else if(vOrientation == 'landscape')
+                    $('#format').val('[11, 8.5]');
+            }
+        }
+
+        async function urlToBase64(url) {
+            return fetch(url)
+            .then(response => response.blob())
+            .then(blob => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            }));
+        }
+
+        async function generatePDF() {
+            let vUnit = $('#unit').val();
+            let vFormat = $('#format').val();
+            let vOrientation = $('#orientation').val();
+
+            // 1️⃣ Convert URL → Base64 first
+            const headerImgBase64 = await urlToBase64("/images/LBS_Logo.png");
+            const element = document.getElementById('content');
+            let opt = {
+                margin: [1.2, 0.4, 0.7, 0.4],
+                filename: 'NewsRecap_'+'@publishDate'+'.pdf',
+                html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+                jsPDF: {
+                    unit: vUnit,
+                    format: JSON.parse(vFormat),
+                    orientation: vOrientation
+                },
+                pagebreak:    { mode: ['css', 'legacy'] } // handles page breaks better
+            };
+            const worker = html2pdf().set(opt).from(element).toPdf();
+
+            worker.get('pdf').then((pdf) => {
+                let pageCount = pdf.internal.getNumberOfPages();
+                let pageWidth = pdf.internal.pageSize.getWidth();
+                let pageHeight = pdf.internal.pageSize.getHeight();
+
+                pdf.setPage(1);
+                pdf.setFontSize(15);
+                pdf.setFont("Calibri", "bold");
+                pdf.setTextColor("#128137");
+                pdf.text("DAILY NEWS RECAP", 0.55, 1);
+
+                pdf.setFont("Calibri", "normal");
+                pdf.setFontSize(10);
+                pdf.setTextColor("#000000");
+                for (let i = 1; i <= pageCount; i++) {
+                    pdf.setPage(i);
+
+                    // Header image right-aligned
+                    const imgWidth = 1.8; // inches
+                    const imgHeight = 0.7; // inches
+                    const xImage = pageWidth - 0.48 - imgWidth; // right-aligned
+                    const yImage = 0.4; // distance from top
+                    pdf.addImage(headerImgBase64, 'PNG', xImage, yImage, imgWidth, imgHeight);
+
+                    // Footer text
+                    const pageNumberText = `Page ${i} of ${pageCount}`;
+                    const textWidth = pdf.getStringUnitWidth(pageNumberText) * pdf.internal.getFontSize() / pdf.internal.scaleFactor;
+                    const x = (pageWidth - textWidth) / 2;
+                    const y = pageHeight - 0.4;
+                    pdf.text(pageNumberText, x, y);
+                }
+            }).then(() => {
+                // 2️⃣ Save after all edits are done
+                worker.save();
+            });
+        }
+
+        async function generatePlaywrightPDF() {
+            const loader = document.getElementById('pdfLoader');
+            loader.style.display = 'flex';
+
+            try {
+                const htmlContent = $('#content').html();
+                const styleContent = $('#pageStyle').html();
+                const linkUrl = $('#linkBootstrap').attr('href');
+
+                const vUnit = $('#unit').val();
+                const vOrientation = $('#orientation').val();
+                const vFormat = $('#size').val();
+                const vFontSize = $('#fontSize').val();
+
+                await fetch('/Admin/NewsRecap/GeneratePDF', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    body: JSON.stringify({ html: htmlContent, style: styleContent, url: linkUrl, unit: vUnit, orientation: vOrientation, format: vFormat, fontSize: vFontSize })
+                }).then(response => {
+                    return response.blob();
+                }).then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.target = '_blank';
+                    link.download = 'LBS PLC Daily News Recap ' + '@publishDate' + '.pdf';
+                    link.click();
+
+                    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+                }).catch(error => console.log(error));
+            }
+            catch (error) {
+                console.log(error);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+
+</head>

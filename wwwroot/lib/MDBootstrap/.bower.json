@@ -1,0 +1,15 @@
+{
+  "name": "MDBootstrap",
+  "homepage": "https://github.com/mdbootstrap/bootstrap-material-design",
+  "version": "4.5.5",
+  "_release": "4.5.5",
+  "_resolution": {
+    "type": "version",
+    "tag": "4.5.5",
+    "commit": "2f2aa5171f662c887f0863db30be55f972c5e400"
+  },
+  "_source": "https://github.com/mdbootstrap/bootstrap-material-design.git",
+  "_target": "4.5.5",
+  "_originalSource": "MDBootstrap",
+  "_direct": true
+}
